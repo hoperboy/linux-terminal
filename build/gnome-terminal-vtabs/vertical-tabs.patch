@@ -1,0 +1,110 @@
+From 70a6a986915fb7788c509622e76522f76826ebff Mon Sep 17 00:00:00 2001
+From: hoperboy <afx767025100@gmail.com>
+Date: Wed, 9 Dec 2026 14:01:20 +0800
+Subject: [PATCH 1/2] schemas: Enable left and right tab positions
+
+Co-authored-by: Cursor <cursoragent@cursor.com>
+---
+ src/org.gnome.Terminal.gschema.xml | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/org.gnome.Terminal.gschema.xml b/src/org.gnome.Terminal.gschema.xml
+index eb2dd00..6f90db6 100644
+--- a/src/org.gnome.Terminal.gschema.xml
++++ b/src/org.gnome.Terminal.gschema.xml
+@@ -71,8 +71,8 @@
+ 
+   <!-- From gtk+ -->
+   <enum id="org.gnome.Terminal.TabPosition">
+-    <!-- <value nick="left"   value="0" /> -->
+-    <!-- <value nick="right"  value="1" /> -->
++    <value nick="left"   value="0" />
++    <value nick="right"  value="1" />
+     <value nick="top"    value="2" />
+     <value nick="bottom" value="3" />
+   </enum>
+-- 
+2.43.0
+
+
+From 10a0982570dec44d718a14945c81dbcfe0a6ee98 Mon Sep 17 00:00:00 2001
+From: hoperboy <afx767025100@gmail.com>
+Date: Wed, 9 Dec 2026 14:07:23 +0800
+Subject: [PATCH 2/2] notebook: Do not expand tabs when the tab bar is on the
+ left or right
+
+With the tab bar on the left or right, tab-expand stretches every tab to
+fill the height of the window. Keep the tabs at their natural size there,
+and update existing tabs when the position changes.
+
+Co-authored-by: Cursor <cursoragent@cursor.com>
+---
+ src/terminal-notebook.cc | 38 +++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 37 insertions(+), 1 deletion(-)
+
+diff --git a/src/terminal-notebook.cc b/src/terminal-notebook.cc
+index 6686d34..b59f8e1 100644
+--- a/src/terminal-notebook.cc
++++ b/src/terminal-notebook.cc
+@@ -115,6 +115,40 @@ remove_reorder_bindings (GtkBindingSet    *binding_set,
+   gtk_binding_entry_skip (binding_set, keypad_keysym, GDK_MOD1_MASK);
+ }
+ 
++/* Tabs share the available space along the tab bar when it is at the top or
++ * bottom. With the tab bar on the left or right that would stretch every tab
++ * to fill the height of the window, so there the tabs keep their natural size.
++ */
++static gboolean
++tabs_should_expand (GtkNotebook *gtk_notebook)
++{
++  switch (gtk_notebook_get_tab_pos (gtk_notebook)) {
++    case GTK_POS_LEFT:
++    case GTK_POS_RIGHT:
++      return FALSE;
++    case GTK_POS_TOP:
++    case GTK_POS_BOTTOM:
++    default:
++      return TRUE;
++  }
++}
++
++static void
++notify_tab_pos_cb (GtkNotebook *gtk_notebook,
++                   GParamSpec *pspec G_GNUC_UNUSED,
++                   gpointer user_data G_GNUC_UNUSED)
++{
++  gboolean expand = tabs_should_expand (gtk_notebook);
++  int n_pages = gtk_notebook_get_n_pages (gtk_notebook);
++
++  for (int i = 0; i < n_pages; i++) {
++    gtk_container_child_set (GTK_CONTAINER (gtk_notebook),
++                             gtk_notebook_get_nth_page (gtk_notebook, i),
++                             "tab-expand", expand,
++                             nullptr);
++  }
++}
++
+ /* TerminalMdiContainer impl */
+ 
+ static void
+@@ -143,7 +177,7 @@ terminal_notebook_add_screen (TerminalMdiContainer *container,
+                             position);
+   gtk_container_child_set (GTK_CONTAINER (notebook),
+                            screen_container,
+-                           "tab-expand", TRUE,
++                           "tab-expand", tabs_should_expand (gtk_notebook),
+                            "tab-fill", TRUE,
+                            nullptr);
+   gtk_notebook_set_tab_reorderable (gtk_notebook, screen_container, TRUE);
+@@ -413,6 +447,8 @@ terminal_notebook_constructed (GObject *object)
+                    GSettingsBindFlags(G_SETTINGS_BIND_GET |
+ 				      G_SETTINGS_BIND_NO_SENSITIVITY));
+ 
++  g_signal_connect (notebook, "notify::tab-pos",
++                    G_CALLBACK (notify_tab_pos_cb), nullptr);
+   g_settings_bind (settings,
+                    TERMINAL_SETTING_TAB_POSITION_KEY,
+                    object,
+-- 
+2.43.0
+
