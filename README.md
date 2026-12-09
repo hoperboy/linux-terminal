@@ -1,113 +1,31 @@
-GNOME TErminal
-==============
+# linux-terminal
 
-Source & Releases
------------------
+GNOME Terminal 的垂直标签栏补丁：标签栏可以放在窗口左侧或右侧。
 
-To get the source code, use
-```
-$ git clone https://gitlab.gnome.org/GNOME/gnome-terminal
-```
+本仓库只保存补丁，不包含上游源码。
 
-To get the source for a release version, use the corresponding git tag, or
-download a tarball at
-https://gitlab.gnome.org/GNOME/gnome-terminal/-/archive/TAG/gnome-terminal-TAG.tar.bz2
-replacing `TAG` with the desired tag's name (e.g. `3.40.0`). Older releases are also
-available at https://download.gnome.org/sources/gnome-terminal .
+- 上游：<https://gitlab.gnome.org/GNOME/gnome-terminal>
+- 基线：tag `3.52.0`（`09c8b31`）
 
-Building from source
---------------------
+## 补丁
 
-You will most likely need to also build `vte` from source; see https://gitlab.gnome.org/GNOME/vte/-/blob/master/README.md .
+| 补丁 | 改动文件 | 说明 |
+|------|----------|------|
+| `0001-schemas-Enable-left-and-right-tab-positions.patch` | `src/org.gnome.Terminal.gschema.xml` | 启用 `tab-position` 的 `left` / `right` 取值 |
+| `0002-notebook-Do-not-expand-tabs-when-the-tab-bar-is-on-t.patch` | `src/terminal-notebook.cc` | 标签栏在左右两侧时，标签保持自然高度，不再被拉伸到占满窗口 |
 
-Start by installing the build dependencies, and a C++ compiler.
+## 使用
 
-For fedora and related distributions, use
-```
-sudo dnf build-dep vte291 gnome-terminal
-sudo dnf install g++
-```
-while for debian and related distributions, use
-```
-sudo apt-get build-dep libvte-2.91-0 gnome-terminal
-sudo apt-get install g++
+```sh
+git clone --depth 1 --branch 3.52.0 https://gitlab.gnome.org/GNOME/gnome-terminal.git
+cd gnome-terminal
+git am /path/to/linux-terminal/patches/*.patch
 ```
 
-First build `vte` according to its own instructions. Then:
-```
-$ # Get the source code
-$ git clone https://gitlab.gnome.org/GNOME/gnome-terminal
-$
-$ # Change to the toplevel directory
-$ cd gnome-terminal
-$
-$ # Run the configure script (choose an appropriate path instead of "/some/where"!)
-$ # Don't forget to make sure that pkg-config can find your self-build vte!
-$ # e.g. by doing:
-$ # export PKG_CONFIG_PATH=/some/where/lib64/pkg-config:$PKG_CONFIG_PATH
-$ #
-$ # If you compiled gnome-shell into the same prefix, you can omit disabling
-$ # the search provider.
-$ #
-$ meson _build --prefix=/some/where -Dsearch_provider=false
-$
-$ # Build
-$ ninja -C _build
-$
-$ # Install
-$ ninja -C _build install
+编译安装打过补丁的版本后，切换标签栏位置：
+
+```sh
+gsettings set org.gnome.Terminal.Legacy.Settings tab-position left
 ```
 
-* By default, GNOME Terminal will install under `/usr/local`, which is not usually
-the right choice. You can customize the prefix directory by `--prefix` option, e.g.
-if you want to install GNOME-TERMINAL under `~/foobar`, you should run
-`meson _build --prefix=$HOME/foobar`. If you already run the configure script before,
-you should also pass `--reconfigure` option to it.
-
-* You may need to execute `ninja -C _build install` as root
-(i.e. `sudo ninja -C _build install`) if installing to system directories. Use a
-user-writable directory as `--prefix` instead to avoid that.
-
-* Since GNOME Terminal uses a D-Bus activated server, you cannot simply run
-the self-built gnome-terminal directly. Instead, you need to start the new `gnome-terminal-server` directly using
-```
-$ ./_build/src/gnome-terminal-server --app-id test.Terminal &
-```
-and then you have 10s time to open a window in that server using
-```
-$ ./_build/src/gnome-terminal --app-id test.Terminal
-```
-
-Also see https://wiki.gnome.org/Apps/Terminal/Debugging for more information.
-
-Debugging
----------
-
-After installing GNOME-TERMINAL with `-Ddebugg=true` flag, you can use `GNOME_TERMINAL_DEBUG` variable to control
-GNOME-TERMINAL to print out the debug information
-
-```
-$ GNOME_TERMINAL_DEBUG=selection ./_build/src/gnome-terminal-server [...]
-
-# Or, you can mixup with multiple logging level
-$ GNOME_TERMINAL_DEBUG=selection,draw,cell ./_build/src/gnome-terminal-server [...]
-
-$ Or, you can use `all` to print out all logging message
-$ GNOME_TERMINAL_DEBUG=all ./_build/src/gnome-terminal-server [...]
-```
-
-For logging level information, please refer to enum [TerminalDebugFlags](src/terminal-debug.hh).
-
-Contributing
-------------
-
-Bugs should be filed here: https://gitlab.gnome.org/GNOME/gnome-terminal/issues/
-Please note that this is a bug tracker to be used for developers of GNOME Terminal,
-and contributors of code, documentation, and translations to GNOME Terminal,
-and *not a support forum*.
-
-If you are an end user, always file bugs in your distribution's bug tracker, or use their
-support forums.
-
-If you want to provide a patch, please attach them to an issue in GNOME
-GitLab, in the format output by the `git format-patch` command.
+可选值：`left`、`right`、`top`、`bottom`。

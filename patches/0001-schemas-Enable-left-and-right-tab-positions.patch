@@ -1,0 +1,25 @@
+From 70a6a986915fb7788c509622e76522f76826ebff Mon Sep 17 00:00:00 2001
+From: hoperboy <afx767025100@gmail.com>
+Date: Wed, 9 Dec 2026 14:01:20 +0800
+Subject: [PATCH 1/2] schemas: Enable left and right tab positions
+
+Co-authored-by: Cursor <cursoragent@cursor.com>
+---
+ src/org.gnome.Terminal.gschema.xml | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/org.gnome.Terminal.gschema.xml b/src/org.gnome.Terminal.gschema.xml
+index eb2dd00..6f90db6 100644
+--- a/src/org.gnome.Terminal.gschema.xml
++++ b/src/org.gnome.Terminal.gschema.xml
+@@ -71,8 +71,8 @@
+ 
+   <!-- From gtk+ -->
+   <enum id="org.gnome.Terminal.TabPosition">
+-    <!-- <value nick="left"   value="0" /> -->
+-    <!-- <value nick="right"  value="1" /> -->
++    <value nick="left"   value="0" />
++    <value nick="right"  value="1" />
+     <value nick="top"    value="2" />
+     <value nick="bottom" value="3" />
+   </enum>
